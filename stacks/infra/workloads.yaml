@@ -53,7 +53,7 @@ workloads:
 
   arr-stack:
     image: debian/debian-arr-stack
-    image_version: "20261126-1419"
+    image_version: "20261128-1449"
     network: LabNet
     cores: 2
     memory: 4096
@@ -86,7 +86,7 @@ workloads:
 
   agent:
     image: debian/debian-agent
-    image_version: "20261126-0002"
+    image_version: "20261126-2137"
     network: LabNet
     cores: 2
     memory: 4096
