@@ -73,7 +73,7 @@ module "image" {
 }
 
 module "vm" {
-  source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-debian?ref=main"
+  source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-proxmox-vm?ref=main"
   for_each = local.vm_config
 
   image = {
