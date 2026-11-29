@@ -22,6 +22,10 @@ generate_hcl "_terramate_generated_proxmox.tf" {
       api_token = data.terraform_remote_state.proxmox_init.outputs.user_token
 
       insecure = true
+
+      # Sequential allocation never skips an ID PVE reports as "already in use"; random draws a new ID per retry
+      random_vm_ids = true
+
       ssh {
         agent       = false
         private_key = var.proxmox_ssh_private_key

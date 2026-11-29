@@ -15,9 +15,10 @@ data "terraform_remote_state" "proxmox_init" {
   })
 }
 provider "proxmox" {
-  api_token = data.terraform_remote_state.proxmox_init.outputs.user_token
-  endpoint  = var.proxmox_endpoint
-  insecure  = true
+  api_token     = data.terraform_remote_state.proxmox_init.outputs.user_token
+  endpoint      = var.proxmox_endpoint
+  insecure      = true
+  random_vm_ids = true
   ssh {
     agent       = false
     private_key = var.proxmox_ssh_private_key
