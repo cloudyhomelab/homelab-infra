@@ -91,3 +91,8 @@ workloads:
     cores: 2
     memory: 4096
     disk_size: 20
+
+  forge:
+    image: debian/debian-forge
+    image_version: "20261130-1739"
+    network: LabNet
