@@ -37,7 +37,7 @@ workloads:
 
   lab-ctl:
     image: debian/debian-lab-ingress-control
-    image_version: "20261129-1030"
+    image_version: "20261130-1739"
     network: LabNet
 
   iot-ctl:
@@ -47,7 +47,7 @@ workloads:
 
   edge-ctl:
     image: debian/debian-edge
-    image_version: "20261129-1413"
+    image_version: "20261130-1739"
     network: MgmtNet
     ip4_address_cidr: 10.88.0.211/24
 
@@ -91,3 +91,8 @@ workloads:
     cores: 2
     memory: 4096
     disk_size: 20
+
+  forge:
+    image: debian/debian-forge
+    image_version: "20261130-1839"
+    network: LabNet
