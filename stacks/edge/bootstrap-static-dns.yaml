@@ -9,6 +9,8 @@ ip.cloudyhome.net:
     a: [10.88.0.1]
   sw1:
     a: [10.88.0.2]
+  mindstone:
+    a: [10.88.0.9]
   ap1:
     a: [10.88.0.10]
   uos:
