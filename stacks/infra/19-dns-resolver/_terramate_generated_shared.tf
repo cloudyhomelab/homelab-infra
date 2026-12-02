@@ -11,6 +11,12 @@ variable "dns_zone" {
   nullable    = false
   type        = string
 }
+variable "reverse_zone" {
+  default     = "88.10.in-addr.arpa."
+  description = "in-addr.arpa zone that holds the PTR records of the VM addresses."
+  nullable    = false
+  type        = string
+}
 locals {
   image_index_url = "http://moria.ip.cloudyhome.net:9000/os-image-staging"
 }

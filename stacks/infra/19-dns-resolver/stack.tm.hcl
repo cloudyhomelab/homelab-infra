@@ -10,5 +10,5 @@ stack {
 }
 
 globals {
-  uses = ["timezone", "dns_zone", "image_index_url", "image_pin"]
+  uses = ["timezone", "dns_zone", "reverse_zone", "image_index_url", "image_pin"]
 }
