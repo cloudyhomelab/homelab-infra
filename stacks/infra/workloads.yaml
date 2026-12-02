@@ -10,7 +10,7 @@ defaults:
 workloads:
   controlplane:
     image: debian/debian-controlplane
-    image_version: "20261201-0914"
+    image_version: "20261202-1423"
     network: MgmtNet
     cpu: host
     cores: 2
@@ -24,7 +24,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261201-0951"
+    image_version: "20261202-0734"
     network: LabNet
     cores: 2
     memory: 4096
@@ -86,7 +86,7 @@ workloads:
 
   agent:
     image: debian/debian-agent
-    image_version: "20261201-0905"
+    image_version: "20261202-0734"
     network: LabNet
     cores: 2
     memory: 4096
