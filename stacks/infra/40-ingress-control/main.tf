@@ -17,38 +17,19 @@ locals {
     reverse_zone = var.reverse_zone
   }
 
-  # Keys of local.vm => module config; edge-ctl separate for its depends_on,
-  # which cannot point at sibling for_each instances
   vm_config = {
-    for key in keys(local.vm) : key => merge(
+    for key, vm in local.vm : key => merge(
       local.vm_defaults,
-      { for field, value in local.vm[key] : field => value if !contains(["image", "image_version", "network", "create_vm"], field) },
-      { bridge = data.terraform_remote_state.proxmox_base.outputs.bridges[local.vm[key].network] },
+      { for field, value in vm : field => value if !contains(["image", "image_version", "network", "create_vm"], field) },
+      { bridge = data.terraform_remote_state.proxmox_base.outputs.bridges[vm.network] },
       {
         # 16-vm-addresses records static VMs in DNS; the module records only DHCP ones
-        create_dns_record = local.vm[key].dhcp && try(local.vm[key].create_dns_record, true)
-        ip4_address_cidr  = local.vm[key].dhcp ? null : local.addresses[key].ip4_address_cidr
-        gateway           = local.vm[key].dhcp ? null : local.addresses[key].gateway
-        dns_addresses     = local.vm[key].dhcp ? [] : local.addresses[key].dns_addresses
+        create_dns_record = vm.dhcp && try(vm.create_dns_record, true)
+        ip4_address_cidr  = vm.dhcp ? null : local.addresses[key].ip4_address_cidr
+        gateway           = vm.dhcp ? null : local.addresses[key].gateway
+        dns_addresses     = vm.dhcp ? [] : local.addresses[key].dns_addresses
       },
     )
-    if key != "edge-ctl"
-  }
-
-  edge_vm_config = {
-    for key in keys(local.vm) : key => merge(
-      local.vm_defaults,
-      { for field, value in local.vm[key] : field => value if !contains(["image", "image_version", "network", "create_vm"], field) },
-      { bridge = data.terraform_remote_state.proxmox_base.outputs.bridges[local.vm[key].network] },
-      {
-        # 16-vm-addresses records static VMs in DNS; the module records only DHCP ones
-        create_dns_record = local.vm[key].dhcp && try(local.vm[key].create_dns_record, true)
-        ip4_address_cidr  = local.vm[key].dhcp ? null : local.addresses[key].ip4_address_cidr
-        gateway           = local.vm[key].dhcp ? null : local.addresses[key].gateway
-        dns_addresses     = local.vm[key].dhcp ? [] : local.addresses[key].dns_addresses
-      },
-    )
-    if key == "edge-ctl"
   }
 }
 
@@ -64,7 +45,7 @@ data "terraform_remote_state" "proxmox_base" {
 
 module "image_index" {
   source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-image-index?ref=main"
-  for_each = merge(local.vm_config, local.edge_vm_config)
+  for_each = local.vm_config
 
   index_base_url = local.image_index_url
   image          = local.workloads.workloads[each.key].image
@@ -93,7 +74,7 @@ module "image" {
 
 module "vm" {
   source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-proxmox-vm?ref=main"
-  for_each = local.vm_config
+  for_each = { for key, config in local.vm_config : key => config if key != "edge-ctl" }
 
   image = {
     file_name    = module.image[each.key].file_name
@@ -109,9 +90,10 @@ module "vm" {
   config = each.value
 }
 
+# A module of its own for the depends_on, which cannot point at sibling for_each instances
 module "edge_vm" {
   source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-proxmox-vm?ref=main"
-  for_each = local.edge_vm_config
+  for_each = { for key, config in local.vm_config : key => config if key == "edge-ctl" }
 
   image = {
     file_name    = module.image[each.key].file_name
