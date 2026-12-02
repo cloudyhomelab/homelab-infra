@@ -25,11 +25,13 @@ locals {
     ]
   ])
 
+  workload = { for key, settings in local.workloads.workloads : key => merge(local.workloads.defaults, { name = key }, settings) }
+
   vm_records = [
-    for key, vm in local.workloads.workloads : {
-      address  = split("/", vm.ip4_address_cidr)[0]
-      dns_name = "${try(vm.name, key)}.${var.dns_zone}"
-    } if merge(local.workloads.defaults, vm).create_vm && !merge(local.workloads.defaults, vm).dhcp
+    for workload in local.workload : {
+      address  = split("/", workload.ip4_address_cidr)[0]
+      dns_name = "${workload.name}.${var.dns_zone}"
+    } if workload.create_vm && !workload.dhcp
   ]
 
   # NetBox keeps one DNS name per address; a second name for the same address fails here as a duplicate key
