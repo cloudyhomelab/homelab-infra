@@ -19,6 +19,9 @@ globals {
   image_pin_prefix      = "protected"
   image_index_url       = "${global.s3_url}/${global.image_bucket}"
 
+  # true only where the node may not have its ACME certificate yet
+  proxmox_insecure = false
+
   # Keyed by the pve_type global each domain sets
   pve_endpoints = {
     edge  = "https://pve-lab-1.ip.cloudyhome.net:8006"

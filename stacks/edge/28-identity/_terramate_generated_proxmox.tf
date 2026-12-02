@@ -17,7 +17,7 @@ data "terraform_remote_state" "proxmox_init" {
 provider "proxmox" {
   api_token     = data.terraform_remote_state.proxmox_init.outputs.user_token
   endpoint      = var.proxmox_endpoint
-  insecure      = true
+  insecure      = false
   random_vm_ids = true
   ssh {
     agent       = false
