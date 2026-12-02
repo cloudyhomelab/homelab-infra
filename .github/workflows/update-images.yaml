@@ -1,0 +1,94 @@
+name: update-images
+
+on:
+  schedule:
+    - cron: "47 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-images
+  cancel-in-progress: false
+
+env:
+  CP_SERVER: http://controlplane.ip.cloudyhome.net:8080
+  CP_AUDIENCE: controlplane_cloudyhome
+  DIFF_ARTIFACT: update-images-log
+
+jobs:
+  # self-hosted: the control plane is reachable only from the LAN
+  diff:
+    runs-on: self-hosted
+    timeout-minutes: 15
+    permissions:
+      id-token: write
+
+    steps:
+      - name: update-images
+        id: update
+        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        with:
+          server: ${{ env.CP_SERVER }}
+          audience: ${{ env.CP_AUDIENCE }}
+          action: homelab-infra.update-images
+          ref: ${{ github.ref }}
+
+      - name: fetch log
+        env:
+          CONTROLPLANE_URL: ${{ env.CP_SERVER }}
+          CONTROLPLANE_AUDIENCE: ${{ env.CP_AUDIENCE }}
+          JOB_ID: ${{ steps.update.outputs.job_id }}
+        run: '"${RUNNER_TEMP}/cpctl" logs "${JOB_ID}" > "${RUNNER_TEMP}/update-images.log"'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.DIFF_ARTIFACT }}
+          path: ${{ runner.temp }}/update-images.log
+          retention-days: 1
+          if-no-files-found: error
+
+  # GitHub-hosted: keeps the app key off the self-hosted runner
+  pull-request:
+    needs: diff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+
+    steps:
+      - name: App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.CLOUDYHOME_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.CLOUDYHOME_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # the commit the control plane diffed against, so the diff applies cleanly
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.DIFF_ARTIFACT }}
+          path: ${{ runner.temp }}
+
+      # git apply skips the log lines around the diff; an empty diff applies as no change
+      - name: apply diff
+        run: git apply --allow-empty "${RUNNER_TEMP}/update-images.log"
+
+      # sign-commits commits through the API, so GitHub signs them as the app
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          sign-commits: true
+          branch: chore/update-images
+          base: main
+          commit-message: "chore: update image versions"
+          title: "chore: update image versions"
+          body: Pins every workload to its newest image build.
+          delete-branch: true
