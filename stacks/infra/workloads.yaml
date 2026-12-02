@@ -49,7 +49,7 @@ workloads:
     image: debian/debian-edge
     image_version: "20261201-0924"
     network: MgmtNet
-    ip4_address_cidr: 10.88.0.211/24
+    ip4_address_cidr: 10.88.0.60/24
 
   arr-stack:
     image: debian/debian-arr-stack
