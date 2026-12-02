@@ -2,12 +2,13 @@ stack {
   id          = "ca099087-fe30-42f5-b0dd-b2e7d8e5ab34"
   name        = "20-dns-primary"
   description = "Primary authoritative DNS server"
-  tags        = ["aws", "dns", "http", "keycloak", "opnsense", "proxmox"]
+  tags        = ["aws", "dns", "http", "keycloak", "opnsense", "proxmox", "vm"]
   watch = [
     "/stacks/edge/workloads.yaml",
   ]
 }
 
 globals {
-  uses = ["timezone", "dns_zone", "reverse_zone", "image_index_url", "image_pin"]
+  uses      = ["timezone", "dns_zone", "reverse_zone", "image_index_url", "image_pin"]
+  workloads = ["dns-primary"]
 }
