@@ -70,10 +70,8 @@ generate_hcl "_terramate_generated_vm.tf" {
       workloads     = yamldecode(file("${path.module}/../workloads.yaml"))
       workload_keys = global.workloads
 
-      vm = {
-        for key in local.workload_keys : key => merge(local.workloads.defaults, { name = key }, local.workloads.workloads[key])
-        if merge(local.workloads.defaults, local.workloads.workloads[key]).create_vm
-      }
+      workload = { for key in local.workload_keys : key => merge(local.workloads.defaults, { name = key }, local.workloads.workloads[key]) }
+      vm       = { for key, workload in local.workload : key => workload if workload.create_vm }
 
       vm_defaults = {
         username     = var.vm_username

@@ -29,9 +29,7 @@ data "terraform_remote_state" "proxmox_base" {
   })
 }
 locals {
-  vm = { for key in local.workload_keys : key => merge(local.workloads.defaults, {
-    name = key
-  }, local.workloads.workloads[key]) if merge(local.workloads.defaults, local.workloads.workloads[key]).create_vm }
+  vm = { for key, workload in local.workload : key => workload if workload.create_vm }
   vm_config = { for key, vm in local.vm : key => merge(local.vm_defaults, { for field, value in vm : field => value if !contains([
     "image",
     "image_version",
@@ -47,6 +45,9 @@ locals {
     searchdomain = var.dns_zone
     reverse_zone = var.reverse_zone
   }
+  workload = { for key in local.workload_keys : key => merge(local.workloads.defaults, {
+    name = key
+  }, local.workloads.workloads[key]) }
   workload_keys = [
     "netbox",
   ]
