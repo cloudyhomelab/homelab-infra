@@ -19,6 +19,10 @@ terraform {
       source  = "keycloak/keycloak"
       version = "5.11.0"
     }
+    porkbun = {
+      source  = "marcfrederick/porkbun"
+      version = "1.3.3"
+    }
     proxmox = {
       source  = "bpg/proxmox"
       version = "0.124.0"

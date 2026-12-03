@@ -56,6 +56,11 @@ globals {
       version = "1.9.3"
       tags    = ["truenas"]
     }
+    porkbun = {
+      source  = "marcfrederick/porkbun"
+      version = "1.3.3"
+      tags    = ["porkbun"]
+    }
   }
 }
 
