@@ -24,7 +24,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261202-0734"
+    image_version: "20261202-1643"
     network: LabNet
     cores: 2
     memory: 4096
@@ -32,17 +32,17 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261201-0939"
+    image_version: "20261202-1643"
     network: MgmtNet
 
   lab-ctl:
     image: debian/debian-lab-ingress-control
-    image_version: "20261201-0938"
+    image_version: "20261202-1643"
     network: LabNet
 
   iot-ctl:
     image: debian/debian-iot-ingress-control
-    image_version: "20261201-0935"
+    image_version: "20261202-1643"
     network: IoTNet
 
   edge-ctl:
