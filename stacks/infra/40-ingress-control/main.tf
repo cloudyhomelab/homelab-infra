@@ -16,7 +16,6 @@ module "vm" {
   config = each.value
 }
 
-# A module of its own for the depends_on, which cannot point at sibling for_each instances
 module "edge_vm" {
   source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-proxmox-vm?ref=main"
   for_each = { for key, config in local.vm_config : key => config if key == "edge-ctl" }
@@ -35,4 +34,13 @@ module "edge_vm" {
   config = each.value
 
   depends_on = [module.vm]
+}
+
+resource "porkbun_dns_record" "edge_wildcard" {
+  for_each = module.edge_vm
+
+  domain    = var.public_domain
+  subdomain = "*"
+  type      = "A"
+  content   = each.value.vm_ipv4_address
 }
