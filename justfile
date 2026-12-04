@@ -94,9 +94,17 @@ init-domain domain:
 reconfigure-domain domain:
     just domain-run {{ domain }} --disable-safeguards=git -- tofu init -reconfigure
 
-# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades
-upgrade-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init -upgrade
+# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades; no domain means all of them
+upgrade-domain domain="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{ domain }}" ]]; then
+      exec just domain-run {{ domain }} --disable-safeguards=git -- tofu init -upgrade
+    fi
+    # One run per domain: each loads only its own secrets
+    for d in $(just domains); do
+      just upgrade-domain "$d"
+    done
 
 # Plan every stack in a domain, in apply order; uncommitted changes are planned too
 plan-domain domain:
