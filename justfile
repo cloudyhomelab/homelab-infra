@@ -4,6 +4,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
+# List all domains
+domains:
+    @find stacks -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+
 # List stacks in apply order, optionally for one domain
 stacks domain="":
     #!/usr/bin/env bash
