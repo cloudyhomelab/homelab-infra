@@ -88,8 +88,9 @@ just lint
 ### Give a domain its key
 
 1. Add the domain to `stacks/storage/s3-access.yaml`.
-2. Apply:
+2. Plan, then apply the plan:
    ```sh
+   just plan storage/10-s3-access
    just apply storage/10-s3-access
    ```
 3. Copy the key into the domain's secrets file; a missing state passphrase is created once:
@@ -97,7 +98,7 @@ just lint
    just s3-key <domain>
    ```
 
-Rotating a key: `just apply storage/10-s3-access -replace='minio_iam_user.domain["<domain>"]'`, then `just s3-key <domain>`.
+Rotating a key: `just plan storage/10-s3-access -replace='minio_iam_user.domain["<domain>"]'`, `just apply` with the same arguments, then `just s3-key <domain>`.
 
 ### Bootstrap on a new S3 server
 
@@ -113,6 +114,7 @@ The storage domain keeps its state in a bucket it manages itself, so its first a
 3. Apply on local state:
    ```sh
    just init storage/10-s3-access
+   just plan storage/10-s3-access
    just apply storage/10-s3-access
    ```
 4. Delete `backend_override.tf`, move the state into the bucket, then delete `terraform.tfstate*` in the stack:

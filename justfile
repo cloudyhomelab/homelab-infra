@@ -4,6 +4,10 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
+# List all domains
+domains:
+    @find stacks -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
+
 # List stacks in apply order, optionally for one domain
 stacks domain="":
     #!/usr/bin/env bash
@@ -30,13 +34,19 @@ tofu stack +args:
 init stack *args:
     just tofu {{ stack }} init {{ args }}
 
-# Plan one stack
+# Plan one stack into its tfplan file
 plan stack *args:
-    just tofu {{ stack }} plan {{ args }}
+    just tofu {{ stack }} plan -out=tfplan {{ args }}
 
-# Apply one stack
+# Apply one stack's tfplan file, without a prompt, if a fresh plan with the same args still matches it
 apply stack *args:
-    just tofu {{ stack }} apply {{ args }}
+    #!/usr/bin/env bash
+    set -euo pipefail
+    domain="{{ stack }}"
+    domain="${domain%%/*}"
+    compgen -G "stacks/{{ stack }}/*.tf" >/dev/null || { echo "not a stack: {{ stack }} (see: just stacks)" >&2; exit 1; }
+    source scripts/load-secrets.sh "$domain"
+    exec scripts/apply-plan.sh "stacks/{{ stack }}" {{ args }}
 
 # Destroy one stack's resources; its emptied state object stays in the bucket
 destroy stack *args:
@@ -82,25 +92,38 @@ domain-run domain +args:
     source scripts/load-secrets.sh "{{ domain }}"
     exec terramate -C "stacks/{{ domain }}" run {{ args }}
 
-# Initialise every stack in a domain
-init-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init
+# Run a terramate run command line in one domain, or in each domain in turn when none is given
+[private]
+domain-or-all-run domain +args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{ domain }}" ]]; then
+      exec just domain-run "{{ domain }}" {{ args }}
+    fi
+    # One run per domain: each loads only its own secrets
+    for d in $(just domains); do
+      just domain-run "$d" {{ args }}
+    done
 
-# Re-initialise every tofu stack in a domain after a config change, keeping state in place
-reconfigure-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init -reconfigure
+# Initialise every stack in a domain; no domain means all of them
+init-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init
 
-# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades
-upgrade-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init -upgrade
+# Re-initialise every tofu stack in a domain after a config change, keeping state in place; no domain means all of them
+reconfigure-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -reconfigure
 
-# Plan every stack in a domain, in apply order; uncommitted changes are planned too
+# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades; no domain means all of them
+upgrade-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
+
+# Plan every stack in a domain into its tfplan file, in apply order; uncommitted changes are planned too
 plan-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu plan
+    just domain-run {{ domain }} --disable-safeguards=git -- tofu plan -out=tfplan
 
-# Apply every stack in a domain in order, each with its own approval prompt; only from committed code in sync with the remote
+# Apply every stack's tfplan file in a domain in order, without a prompt, stopping at the first stale one; only from committed code in sync with the remote
 apply-domain domain:
-    just domain-run {{ domain }} -- tofu apply
+    just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
 
 # Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
 s3-key domain:
