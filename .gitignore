@@ -2,6 +2,7 @@
 *.tfstate
 *.tfstate.*
 *.tfplan
+tfplan
 *.tfvars
 !stacks/**/_terramate_generated_*.auto.tfvars
 !stacks/**/uplink.auto.tfvars

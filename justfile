@@ -34,13 +34,13 @@ tofu stack +args:
 init stack *args:
     just tofu {{ stack }} init {{ args }}
 
-# Plan one stack
+# Plan one stack into its tfplan file
 plan stack *args:
-    just tofu {{ stack }} plan {{ args }}
+    just tofu {{ stack }} plan -out=tfplan {{ args }}
 
-# Apply one stack
+# Apply one stack's tfplan file, without a prompt
 apply stack *args:
-    just tofu {{ stack }} apply {{ args }}
+    just tofu {{ stack }} apply {{ args }} tfplan
 
 # Destroy one stack's resources; its emptied state object stays in the bucket
 destroy stack *args:
@@ -111,13 +111,13 @@ reconfigure-domain domain="":
 upgrade-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
 
-# Plan every stack in a domain, in apply order; uncommitted changes are planned too
+# Plan every stack in a domain into its tfplan file, in apply order; uncommitted changes are planned too
 plan-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu plan
+    just domain-run {{ domain }} --disable-safeguards=git -- tofu plan -out=tfplan
 
-# Apply every stack in a domain in order, each with its own approval prompt; only from committed code in sync with the remote
+# Apply every stack's tfplan file in a domain in order, without a prompt; only from committed code in sync with the remote
 apply-domain domain:
-    just domain-run {{ domain }} -- tofu apply
+    just domain-run {{ domain }} -- tofu apply tfplan
 
 # Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
 s3-key domain:
