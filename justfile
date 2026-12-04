@@ -86,25 +86,30 @@ domain-run domain +args:
     source scripts/load-secrets.sh "{{ domain }}"
     exec terramate -C "stacks/{{ domain }}" run {{ args }}
 
-# Initialise every stack in a domain
-init-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init
-
-# Re-initialise every tofu stack in a domain after a config change, keeping state in place
-reconfigure-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu init -reconfigure
-
-# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades; no domain means all of them
-upgrade-domain domain="":
+# Run a terramate run command line in one domain, or in each domain in turn when none is given
+[private]
+domain-or-all-run domain +args:
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ -n "{{ domain }}" ]]; then
-      exec just domain-run {{ domain }} --disable-safeguards=git -- tofu init -upgrade
+      exec just domain-run "{{ domain }}" {{ args }}
     fi
     # One run per domain: each loads only its own secrets
     for d in $(just domains); do
-      just upgrade-domain "$d"
+      just domain-run "$d" {{ args }}
     done
+
+# Initialise every stack in a domain; no domain means all of them
+init-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init
+
+# Re-initialise every tofu stack in a domain after a config change, keeping state in place; no domain means all of them
+reconfigure-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -reconfigure
+
+# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades; no domain means all of them
+upgrade-domain domain="":
+    just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
 
 # Plan every stack in a domain, in apply order; uncommitted changes are planned too
 plan-domain domain:
