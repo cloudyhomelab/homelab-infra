@@ -98,7 +98,7 @@ just lint
    just s3-key <domain>
    ```
 
-Rotating a key: `just plan storage/10-s3-access -replace='minio_iam_user.domain["<domain>"]'`, `just apply storage/10-s3-access`, then `just s3-key <domain>`.
+Rotating a key: `just plan storage/10-s3-access -replace='minio_iam_user.domain["<domain>"]'`, `just apply` with the same arguments, then `just s3-key <domain>`.
 
 ### Bootstrap on a new S3 server
 

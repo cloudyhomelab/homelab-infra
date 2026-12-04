@@ -38,9 +38,15 @@ init stack *args:
 plan stack *args:
     just tofu {{ stack }} plan -out=tfplan {{ args }}
 
-# Apply one stack's tfplan file, without a prompt
+# Apply one stack's tfplan file, without a prompt, if a fresh plan with the same args still matches it
 apply stack *args:
-    just tofu {{ stack }} apply {{ args }} tfplan
+    #!/usr/bin/env bash
+    set -euo pipefail
+    domain="{{ stack }}"
+    domain="${domain%%/*}"
+    compgen -G "stacks/{{ stack }}/*.tf" >/dev/null || { echo "not a stack: {{ stack }} (see: just stacks)" >&2; exit 1; }
+    source scripts/load-secrets.sh "$domain"
+    exec scripts/apply-plan.sh "stacks/{{ stack }}" {{ args }}
 
 # Destroy one stack's resources; its emptied state object stays in the bucket
 destroy stack *args:
@@ -115,9 +121,9 @@ upgrade-domain domain="":
 plan-domain domain:
     just domain-run {{ domain }} --disable-safeguards=git -- tofu plan -out=tfplan
 
-# Apply every stack's tfplan file in a domain in order, without a prompt; only from committed code in sync with the remote
+# Apply every stack's tfplan file in a domain in order, without a prompt, stopping at the first stale one; only from committed code in sync with the remote
 apply-domain domain:
-    just domain-run {{ domain }} -- tofu apply tfplan
+    just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
 
 # Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
 s3-key domain:
