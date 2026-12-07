@@ -32,7 +32,7 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261204-0736"
+    image_version: "20261207-1109"
     network: MgmtNet
 
   lab-ctl:
@@ -47,7 +47,7 @@ workloads:
 
   edge-ctl:
     image: debian/debian-edge
-    image_version: "20261207-0830"
+    image_version: "20261207-1109"
     network: MgmtNet
     ip4_address_cidr: 10.88.0.60/24
 
