@@ -32,7 +32,7 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261207-1316"
+    image_version: "20261207-1734"
     network: MgmtNet
 
   lab-ctl:
