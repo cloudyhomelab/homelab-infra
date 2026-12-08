@@ -1,0 +1,21 @@
+name: deploy-storage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/storage/**"
+
+permissions: {}
+
+concurrency:
+  group: deploy-storage
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy-domain.yaml
+    with:
+      domain: storage

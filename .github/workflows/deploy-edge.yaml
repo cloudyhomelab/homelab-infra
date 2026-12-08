@@ -1,0 +1,22 @@
+name: deploy-edge
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/edge/**"
+      - "global-data/**"
+
+permissions: {}
+
+concurrency:
+  group: deploy-edge
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy-domain.yaml
+    with:
+      domain: edge
