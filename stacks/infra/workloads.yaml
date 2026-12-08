@@ -79,7 +79,7 @@ workloads:
 
   media:
     image: debian/debian-media
-    image_version: "20261207-1316"
+    image_version: "20261208-1623"
     network: LabNet
     cores: 4
     memory: 4096
