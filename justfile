@@ -117,9 +117,15 @@ reconfigure-domain domain="":
 upgrade-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
 
-# Plan every stack in a domain into its tfplan file, in apply order; uncommitted changes are planned too
-plan-domain domain:
-    just domain-run {{ domain }} --disable-safeguards=git -- tofu plan -out=tfplan
+# Plan every stack in a domain into its tfplan file, in apply order; uncommitted changes are planned too; output=summary lists only the changes
+plan-domain domain output="full":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ output }}" in
+      full) exec just domain-run "{{ domain }}" --disable-safeguards=git -- tofu plan -out=tfplan ;;
+      summary) exec just domain-run "{{ domain }}" --quiet --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-summary.sh" . ;;
+      *) echo "output is full or summary, not: {{ output }}" >&2; exit 1 ;;
+    esac
 
 # Apply every stack's tfplan file in a domain in order, without a prompt, stopping at the first stale one; only from committed code in sync with the remote
 apply-domain domain:
