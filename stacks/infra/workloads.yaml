@@ -61,14 +61,14 @@ workloads:
 
   ns2:
     image: debian/debian-dns-secondary
-    image_version: "20261207-1255"
+    image_version: "20261208-0602"
     network: DNSNet
     ip4_address_cidr: 10.88.53.12/28
     create_dns_record: false
 
   resolver2:
     image: debian/debian-dns-resolver
-    image_version: "20261207-1251"
+    image_version: "20261208-0556"
     network: DNSNet
     ip4_address_cidr: 10.88.53.4/28
 
