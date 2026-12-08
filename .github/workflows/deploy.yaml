@@ -1,0 +1,81 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/**"
+      - "global-data/**"
+
+permissions: {}
+
+# A superseded pending run is dropped safely: the next run plans from the last successful run
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      domains: ${{ steps.domains.outputs.domains }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: terramate-io/terramate-action@1cc78a548efefaab7762f4d06f51aa6de06ce201 # v3.3.0
+        with:
+          version: 0.17.4
+          use_wrapper: false
+
+      # The last successful run, not the previous commit: stacks of a failed or rejected apply are planned again
+      - name: change base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_REF: ${{ github.workflow_ref }}
+        run: |
+          workflow="${WORKFLOW_REF%@*}"
+          workflow="${workflow##*/}"
+          base="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --branch main --event push \
+            --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          # Rewritten history leaves no usable base; everything is planned then
+          if [[ -n "$base" ]] && ! git merge-base --is-ancestor "$base" HEAD; then
+            base=""
+          fi
+          echo "sha=$base" >>"$GITHUB_OUTPUT"
+
+      - name: changed domains
+        id: domains
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          changed=()
+          [[ -z "$BASE" ]] || changed=(--changed --git-change-base "$BASE")
+          # Run order across domains, so a domain comes after those it depends on
+          stacks="$(terramate -C stacks list --run-order "${changed[@]}")"
+          domains="$(cut -d/ -f1 <<<"$stacks" | awk 'NF && !seen[$0]++' | jq -Rnc '[inputs]')"
+          echo "domains=$domains" >>"$GITHUB_OUTPUT"
+          echo "base: ${BASE:-none}, domains: $domains"
+
+  domain:
+    needs: changes
+    if: needs.changes.outputs.domains != '[]'
+    strategy:
+      # One domain at a time, in run order; a failure stops the domains after it
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        domain: ${{ fromJSON(needs.changes.outputs.domains) }}
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy-domain.yaml
+    with:
+      domain: ${{ matrix.domain }}
