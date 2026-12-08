@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Apply a stack's reviewed tfplan only if a fresh plan still makes the same changes.
-# Usage: scripts/apply-plan.sh <stack-dir> [plan args ...]   (the plan args the tfplan was made with)
+# Init a stack and apply its reviewed plan file only if a fresh plan still makes the same changes.
+# Usage: [PLAN_DIR=<dir>] scripts/apply-plan.sh <stack-dir> [plan args ...]   (the plan args the plan was made with)
+#   The plan is read from <PLAN_DIR>/<domain>/<stack>/tfplan, or <stack-dir>/tfplan when PLAN_DIR is empty
 #
 # Plan files differ byte-wise on every run (timestamps, encryption nonces), so the two plans are
 # compared on their planned resource and output changes from `tofu show -json`. No-op entries are
@@ -8,21 +9,34 @@
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PLAN_FILE=tfplan
 CHECK_FILE=tfplan.check
+
+# Set once by main
+dir=""
+stack=""
+plan=""
+log=""
 
 die() { echo "error: $*" >&2; exit 1; }
 
-[[ $# -ge 1 ]] || die "usage: $0 <stack-dir> [plan args ...]"
-dir="$1"
-shift
-# As `just` names stacks, also when terramate runs this with "." from inside the stack
-stack="$(realpath --relative-to="$REPO_DIR/stacks" "$dir")"
+cleanup() { rm -f "$log" "$dir/$CHECK_FILE"; }
 
-[[ -f "$dir/$PLAN_FILE" ]] || die "no $PLAN_FILE in $stack; run plan first"
+# Runs tofu in the stack; its output is shown only on failure
+tofu_quiet() {
+  if ! tofu -chdir="$dir" "$@" >"$log" 2>&1; then
+    cat "$log" >&2
+    die "$1 failed in $stack"
+  fi
+}
 
-trap 'rm -f "$dir/$CHECK_FILE"' EXIT
-tofu -chdir="$dir" plan -input=false -out="$CHECK_FILE" "$@" >/dev/null
+# Absolute, so tofu -chdir and the shell's own file tests agree on it
+plan_file() {
+  if [[ -n "${PLAN_DIR:-}" ]]; then
+    echo "$PLAN_DIR/$stack/tfplan"
+  else
+    echo "$(realpath "$dir")/tfplan"
+  fi
+}
 
 planned_changes() {
   local json
@@ -33,9 +47,29 @@ planned_changes() {
   }' <<<"$json"
 }
 
-reviewed="$(planned_changes "$PLAN_FILE")"
-current="$(planned_changes "$CHECK_FILE")"
-[[ "$reviewed" == "$current" ]] \
-  || die "stale plan in $stack: a fresh plan makes different changes; plan again and review"
+check_not_stale() {
+  local reviewed current
+  tofu_quiet plan -input=false -out="$CHECK_FILE" "$@"
+  reviewed="$(planned_changes "$plan")"
+  current="$(planned_changes "$CHECK_FILE")"
+  [[ "$reviewed" == "$current" ]] \
+    || die "stale plan in $stack: a fresh plan makes different changes; plan again and review"
+}
 
-tofu -chdir="$dir" apply -input=false "$PLAN_FILE"
+main() {
+  [[ $# -ge 1 ]] || die "usage: $0 <stack-dir> [plan args ...]"
+  dir="$1"
+  shift
+  # As `just` names stacks, also when terramate runs this with "." from inside the stack
+  stack="$(realpath --relative-to="$REPO_DIR/stacks" "$dir")"
+  log="$(mktemp)"
+  trap cleanup EXIT
+
+  plan="$(plan_file)"
+  [[ -f "$plan" ]] || die "no plan file $plan for $stack; run plan first"
+  tofu_quiet init -input=false
+  check_not_stale "$@"
+  tofu -chdir="$dir" apply -input=false "$plan"
+}
+
+main "$@"
