@@ -46,7 +46,8 @@ apply stack *args:
     domain="${domain%%/*}"
     compgen -G "stacks/{{ stack }}/*.tf" >/dev/null || { echo "not a stack: {{ stack }} (see: just stacks)" >&2; exit 1; }
     source scripts/load-secrets.sh "$domain"
-    exec scripts/apply-plan.sh "stacks/{{ stack }}" {{ args }}
+    # Cleared so a PLAN_DIR left in the shell cannot redirect it from the stack's tfplan
+    PLAN_DIR= exec scripts/apply-plan.sh "stacks/{{ stack }}" {{ args }}
 
 # Destroy one stack's resources; its emptied state object stays in the bucket
 destroy stack *args:
@@ -117,19 +118,32 @@ reconfigure-domain domain="":
 upgrade-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
 
-# Plan every stack in a domain into its tfplan file, in apply order; uncommitted changes are planned too; output=summary lists only the changes
-plan-domain domain output="full":
+# Fail unless plan_dir is empty or an absolute path outside the repository
+[private]
+check-plan-dir plan_dir:
     #!/usr/bin/env bash
     set -euo pipefail
+    [[ -n "{{ plan_dir }}" ]] || exit 0
+    [[ "{{ plan_dir }}" == /* ]] || { echo "plan_dir must be an absolute path: {{ plan_dir }}" >&2; exit 1; }
+    plan_dir="$(realpath -m "{{ plan_dir }}")"
+    [[ "$plan_dir/" != "{{ justfile_directory() }}/"* ]] || { echo "plan_dir must be outside the repository: {{ plan_dir }}" >&2; exit 1; }
+
+# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes
+plan-domain domain output="full" plan_dir="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    just check-plan-dir "{{ plan_dir }}"
     case "{{ output }}" in
-      full) exec just domain-run "{{ domain }}" --disable-safeguards=git -- tofu plan -out=tfplan ;;
-      summary) exec just domain-run "{{ domain }}" --quiet --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-summary.sh" . ;;
+      full) quiet=() ;;
+      summary) quiet=(--quiet) ;;
       *) echo "output is full or summary, not: {{ output }}" >&2; exit 1 ;;
     esac
+    PLAN_DIR="{{ plan_dir }}" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
 
-# Apply every stack's tfplan file in a domain in order, without a prompt, stopping at the first stale one; only from committed code in sync with the remote
-apply-domain domain:
-    just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
+# Init and apply every stack's plan file in a domain in order, without a prompt, stopping at the first stale one; plan_dir as for plan-domain; only from committed code in sync with the remote
+apply-domain domain plan_dir="":
+    just check-plan-dir "{{ plan_dir }}"
+    PLAN_DIR="{{ plan_dir }}" just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
 
 # Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
 s3-key domain:
