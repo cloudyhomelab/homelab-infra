@@ -1,6 +1,7 @@
 name: deploy-infra
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
