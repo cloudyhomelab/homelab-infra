@@ -1,0 +1,22 @@
+name: deploy-network
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/network/**"
+      - "global-data/**"
+
+permissions: {}
+
+concurrency:
+  group: deploy-network
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy-domain.yaml
+    with:
+      domain: network

@@ -1,0 +1,54 @@
+name: deploy-domain
+
+on:
+  workflow_call:
+    inputs:
+      domain:
+        type: string
+        required: true
+
+permissions: {}
+
+env:
+  CP_SERVER: http://controlplane.ip.cloudyhome.net:8080
+  CP_AUDIENCE: controlplane_cloudyhome
+
+jobs:
+  # self-hosted: the control plane is reachable only from the LAN
+  plan:
+    runs-on: self-hosted
+    timeout-minutes: 35
+    permissions:
+      id-token: write
+    outputs:
+      job_id: ${{ steps.plan.outputs.job_id }}
+
+    steps:
+      - name: plan ${{ inputs.domain }}
+        id: plan
+        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        with:
+          server: ${{ env.CP_SERVER }}
+          audience: ${{ env.CP_AUDIENCE }}
+          action: homelab-infra.plan-domain
+          ref: ${{ github.ref }}
+          params: |
+            domain=${{ inputs.domain }}
+
+  # The control plane accepts the apply only from this environment, approved by its catalog's approvers
+  apply:
+    needs: plan
+    runs-on: self-hosted
+    timeout-minutes: 65
+    environment: deploy
+    permissions:
+      id-token: write
+
+    steps:
+      - name: apply ${{ inputs.domain }}
+        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        with:
+          server: ${{ env.CP_SERVER }}
+          audience: ${{ env.CP_AUDIENCE }}
+          action: homelab-infra.apply-domain
+          input-job: ${{ needs.plan.outputs.job_id }}

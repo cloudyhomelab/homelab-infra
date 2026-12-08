@@ -1,0 +1,22 @@
+name: deploy-infra
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "stacks/infra/**"
+      - "global-data/**"
+
+permissions: {}
+
+concurrency:
+  group: deploy-infra
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    permissions:
+      id-token: write
+    uses: ./.github/workflows/deploy-domain.yaml
+    with:
+      domain: infra
