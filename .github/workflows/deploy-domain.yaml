@@ -42,10 +42,12 @@ jobs:
       # plan-summary.jq prints "<stack>: no changes" for an unchanged stack; any other line is a change
       - name: detect changes
         id: changes
+        env:
+          SUMMARY_FILE: ${{ steps.plan.outputs.results-dir }}/${{ env.PLAN_SUMMARY }}
         run: |
           # grep's missing-file exit would read as "no changes"
-          [[ -f "$PLAN_SUMMARY" ]] || { echo "no plan summary: $PLAN_SUMMARY" >&2; exit 1; }
-          if grep -qv ': no changes$' "$PLAN_SUMMARY"; then
+          [[ -f "$SUMMARY_FILE" ]] || { echo "no plan summary: $SUMMARY_FILE" >&2; exit 1; }
+          if grep -qv ': no changes$' "$SUMMARY_FILE"; then
             echo "changes=true" >>"$GITHUB_OUTPUT"
           else
             echo "changes=false" >>"$GITHUB_OUTPUT"
