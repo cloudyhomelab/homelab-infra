@@ -8,7 +8,7 @@ default:
 domains:
     @find stacks -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort
 
-# List stacks in apply order, optionally for one domain
+# List stacks in apply order, optionally of one domain
 stacks domain="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -19,7 +19,7 @@ stacks domain="":
       terramate -C "stacks/{{ domain }}" list --run-order | sed "s|^|{{ domain }}/|"
     fi
 
-# Run any tofu command in a stack with the global and its domain's secrets loaded
+# Run tofu in a stack with its secrets loaded
 tofu stack +args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -30,15 +30,15 @@ tofu stack +args:
     source scripts/load-secrets.sh "$domain"
     exec tofu -chdir="$dir" {{ args }}
 
-# Initialise one stack's backend and providers
+# Init one stack
 init stack *args:
     just tofu {{ stack }} init {{ args }}
 
-# Plan one stack into its tfplan file
+# Plan one stack into tfplan
 plan stack *args:
     just tofu {{ stack }} plan -out=tfplan {{ args }}
 
-# Apply one stack's tfplan file, without a prompt, if a fresh plan with the same args still matches it
+# Apply one stack's tfplan if a fresh plan still matches
 apply stack *args:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -46,14 +46,14 @@ apply stack *args:
     domain="${domain%%/*}"
     compgen -G "stacks/{{ stack }}/*.tf" >/dev/null || { echo "not a stack: {{ stack }} (see: just stacks)" >&2; exit 1; }
     source scripts/load-secrets.sh "$domain"
-    # Cleared so a PLAN_DIR left in the shell cannot redirect it from the stack's tfplan
+    # Ignore a PLAN_DIR left in the shell
     PLAN_DIR= exec scripts/apply-plan.sh "stacks/{{ stack }}" {{ args }}
 
-# Destroy one stack's resources; its emptied state object stays in the bucket
+# Destroy one stack; its state object stays
 destroy stack *args:
     just tofu {{ stack }} destroy {{ args }}
 
-# Rename a stack within its domain, copying its state to the new key; the old state object stays in the bucket
+# Rename a stack, copying its state; the old state object stays
 mv-stack stack name:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -62,11 +62,11 @@ mv-stack stack name:
     old="{{ stack }}"
     old="${old#*/}"
     [[ "{{ name }}" != */* ]] || { echo "new name is a directory inside the domain, not a path: {{ name }}" >&2; exit 1; }
-    # Keeps both names safe to splice into the sed expression below
+    # Safe to splice into sed
     [[ "$old" =~ ^[A-Za-z0-9._-]+$ && "{{ name }}" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "stack names may only contain letters, digits, '.', '_' and '-'" >&2; exit 1; }
     compgen -G "stacks/{{ stack }}/*.tf" >/dev/null || { echo "not a stack: {{ stack }} (see: just stacks)" >&2; exit 1; }
     [[ ! -e "stacks/$domain/{{ name }}" ]] || { echo "already exists: $domain/{{ name }}" >&2; exit 1; }
-    # Other stacks read state by key or files by path; those would silently break
+    # Other stacks reference state keys and paths
     refs="$( {
       grep -rnF --exclude-dir=.terraform -e "$old.tfstate" "stacks/$domain" || true
       grep -rnF --exclude-dir=.terraform -e "/$old" stacks scripts justfile || true
@@ -76,15 +76,15 @@ mv-stack stack name:
       echo "$refs" >&2
       exit 1
     fi
-    # Init under the old key first so -migrate-state knows where to copy from
+    # -migrate-state copies from the old key
     just tofu {{ stack }} init -input=false
-    # Before the mv, so a failure leaves the stack where it was; only inside the top-level stack block
+    # Before the mv so a failure leaves the stack in place
     sed -i -E "/^stack[[:space:]]*\{/,/^\}/ s|^([[:space:]]*name[[:space:]]*=[[:space:]]*)\"${old//./\\.}\"|\1\"{{ name }}\"|" "stacks/{{ stack }}/stack.tm.hcl"
     mv "stacks/{{ stack }}" "stacks/$domain/{{ name }}"
     just tofu "$domain/{{ name }}" init -migrate-state
     just tofu "$domain/{{ name }}" plan -detailed-exitcode
 
-# Run a terramate run command line in every stack of a domain, with the global and the domain's secrets loaded
+# terramate run in a domain with its secrets loaded
 [private]
 domain-run domain +args:
     #!/usr/bin/env bash
@@ -93,7 +93,7 @@ domain-run domain +args:
     source scripts/load-secrets.sh "{{ domain }}"
     exec terramate -C "stacks/{{ domain }}" run {{ args }}
 
-# Run a terramate run command line in one domain, or in each domain in turn when none is given
+# terramate run in one domain, or each domain in turn
 [private]
 domain-or-all-run domain +args:
     #!/usr/bin/env bash
@@ -101,24 +101,24 @@ domain-or-all-run domain +args:
     if [[ -n "{{ domain }}" ]]; then
       exec just domain-run "{{ domain }}" {{ args }}
     fi
-    # One run per domain: each loads only its own secrets
+    # Each domain loads only its own secrets
     for d in $(just domains); do
       just domain-run "$d" {{ args }}
     done
 
-# Initialise every stack in a domain; no domain means all of them
+# Init a domain, or all
 init-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init
 
-# Re-initialise every tofu stack in a domain after a config change, keeping state in place; no domain means all of them
+# Reconfigure a domain's backends, or all
 reconfigure-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -reconfigure
 
-# Upgrade every tofu stack in a domain to reselect module and provider after version upgrades; no domain means all of them
+# Upgrade a domain's modules and providers, or all
 upgrade-domain domain="":
     just domain-or-all-run "{{ domain }}" --disable-safeguards=git -- tofu init -upgrade
 
-# Fail unless plan_dir is empty or an absolute path outside the repository
+# plan_dir must be empty or absolute outside the repo
 [private]
 check-plan-dir plan_dir:
     #!/usr/bin/env bash
@@ -128,7 +128,7 @@ check-plan-dir plan_dir:
     plan_dir="$(realpath -m "{{ plan_dir }}")"
     [[ "$plan_dir/" != "{{ justfile_directory() }}/"* ]] || { echo "plan_dir must be outside the repository: {{ plan_dir }}" >&2; exit 1; }
 
-# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes; with plan_dir, the changes of every stack also go to <plan_dir>/plan-summary.txt
+# Plan a domain in order into tfplan or <plan_dir>/<domain>/<stack>/tfplan, summary in <plan_dir>/plan-summary.txt; skips manual stacks
 plan-domain domain output="full" plan_dir="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -144,19 +144,19 @@ plan-domain domain output="full" plan_dir="":
       mkdir -p "{{ plan_dir }}"
       printf '' >"$summary_file"
     fi
-    PLAN_DIR="{{ plan_dir }}" SUMMARY_FILE="$summary_file" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
+    PLAN_DIR="{{ plan_dir }}" SUMMARY_FILE="$summary_file" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git --no-tags manual -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
 
-# Init and apply every stack's plan file in a domain in order, without a prompt, stopping at the first stale one; plan_dir as for plan-domain; only from committed code in sync with the remote
+# Apply a domain's plans in order, stopping at the first stale one; skips manual stacks
 apply-domain domain plan_dir="":
     just check-plan-dir "{{ plan_dir }}"
-    PLAN_DIR="{{ plan_dir }}" just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
+    PLAN_DIR="{{ plan_dir }}" just domain-run {{ domain }} --no-tags manual -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
 
-# Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
+# Copy a domain's S3 key into its secrets; creates its state passphrase once
 s3-key domain:
     #!/usr/bin/env bash
     set -euo pipefail
     [[ -d "stacks/{{ domain }}" ]] || { echo "not a domain: {{ domain }}" >&2; exit 1; }
-    # The storage domain authenticates with the S3 admin credentials it manages everything else with
+    # storage uses the S3 admin credentials
     [[ "{{ domain }}" != storage ]] || { echo "storage uses the S3 admin credentials; set them with: just secrets storage" >&2; exit 1; }
     secrets="secrets/{{ domain }}.sops.yaml"
     passphrase_bytes=32
@@ -171,7 +171,7 @@ s3-key domain:
     fi
     jq --arg d "{{ domain }}" '.[$d].access_key' <<<"$keys" | sops set --idempotent --value-stdin "$secrets" '["AWS_ACCESS_KEY_ID"]'
     jq --arg d "{{ domain }}" '.[$d].secret_key' <<<"$keys" | sops set --idempotent --value-stdin "$secrets" '["AWS_SECRET_ACCESS_KEY"]'
-    # Created once: a new passphrase makes the domain's existing state unreadable
+    # A new passphrase makes existing state unreadable
     if ! sops decrypt --extract '["TF_VAR_state_passphrase"]' "$secrets" >/dev/null 2>&1; then
       openssl rand -base64 "$passphrase_bytes" | jq -R . | sops set --value-stdin "$secrets" '["TF_VAR_state_passphrase"]'
       echo "created TF_VAR_state_passphrase in $secrets"
@@ -187,10 +187,10 @@ secrets domain:
 fmt:
     tofu fmt -recursive
 
-# Run all pre-commit checks on every file
+# Run pre-commit on all files
 lint:
     pre-commit run --all-files
 
-# Pin workloads to their newest image build; no workload means all of them
+# Pin workloads to their newest image, or all
 update-images *workloads:
     scripts/update-image-pins.sh {{ workloads }}
