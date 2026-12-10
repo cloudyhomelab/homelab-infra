@@ -12,6 +12,7 @@ permissions: {}
 env:
   CP_SERVER: http://controlplane.ip.cloudyhome.net:8080
   CP_AUDIENCE: controlplane_cloudyhome
+  PLAN_SUMMARY: plan-summary.txt
 
 jobs:
   # self-hosted: the control plane is reachable only from the LAN
@@ -26,7 +27,7 @@ jobs:
     steps:
       - name: plan ${{ inputs.domain }}
         id: plan
-        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        uses: cloudyhomelab/control-plane/action@0a36e4f690a0bc40863f1d3db48b744a52e4b688 # v1.1.0
         with:
           server: ${{ env.CP_SERVER }}
           audience: ${{ env.CP_AUDIENCE }}
@@ -34,6 +35,8 @@ jobs:
           ref: ${{ github.ref }}
           params: |
             domain=${{ inputs.domain }}
+          results: ${{ env.PLAN_SUMMARY }}
+          step-summary: ${{ env.PLAN_SUMMARY }}
 
   # The control plane accepts the apply only from this environment, approved by its catalog's approvers
   apply:
@@ -46,7 +49,7 @@ jobs:
 
     steps:
       - name: apply ${{ inputs.domain }}
-        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        uses: cloudyhomelab/control-plane/action@0a36e4f690a0bc40863f1d3db48b744a52e4b688 # v1.1.0
         with:
           server: ${{ env.CP_SERVER }}
           audience: ${{ env.CP_AUDIENCE }}

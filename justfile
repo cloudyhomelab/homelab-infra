@@ -128,7 +128,7 @@ check-plan-dir plan_dir:
     plan_dir="$(realpath -m "{{ plan_dir }}")"
     [[ "$plan_dir/" != "{{ justfile_directory() }}/"* ]] || { echo "plan_dir must be outside the repository: {{ plan_dir }}" >&2; exit 1; }
 
-# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes
+# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes; with plan_dir, the changes of every stack also go to <plan_dir>/plan-summary.txt
 plan-domain domain output="full" plan_dir="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -138,7 +138,13 @@ plan-domain domain output="full" plan_dir="":
       summary) quiet=(--quiet) ;;
       *) echo "output is full or summary, not: {{ output }}" >&2; exit 1 ;;
     esac
-    PLAN_DIR="{{ plan_dir }}" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
+    summary_file=""
+    if [[ -n "{{ plan_dir }}" ]]; then
+      summary_file="{{ plan_dir }}/plan-summary.txt"
+      mkdir -p "{{ plan_dir }}"
+      printf '' >"$summary_file"
+    fi
+    PLAN_DIR="{{ plan_dir }}" SUMMARY_FILE="$summary_file" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
 
 # Init and apply every stack's plan file in a domain in order, without a prompt, stopping at the first stale one; plan_dir as for plan-domain; only from committed code in sync with the remote
 apply-domain domain plan_dir="":
