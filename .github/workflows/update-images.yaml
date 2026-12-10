@@ -14,7 +14,8 @@ concurrency:
 env:
   CP_SERVER: http://controlplane.ip.cloudyhome.net:8080
   CP_AUDIENCE: controlplane_cloudyhome
-  DIFF_ARTIFACT: update-images-log
+  DIFF_ARTIFACT: update-images-patch
+  PATCH_FILE: update-images.patch
 
 jobs:
   # self-hosted: the control plane is reachable only from the LAN
@@ -27,24 +28,18 @@ jobs:
     steps:
       - name: update-images
         id: update
-        uses: cloudyhomelab/control-plane/action@ad3a658f272c7904ac51750ce5d631dff12ad575 # v1.0.0
+        uses: cloudyhomelab/control-plane/action@0a36e4f690a0bc40863f1d3db48b744a52e4b688 # v1.1.0
         with:
           server: ${{ env.CP_SERVER }}
           audience: ${{ env.CP_AUDIENCE }}
           action: homelab-infra.update-images
           ref: ${{ github.ref }}
-
-      - name: fetch log
-        env:
-          CONTROLPLANE_URL: ${{ env.CP_SERVER }}
-          CONTROLPLANE_AUDIENCE: ${{ env.CP_AUDIENCE }}
-          JOB_ID: ${{ steps.update.outputs.job_id }}
-        run: '"${RUNNER_TEMP}/cpctl" logs "${JOB_ID}" > "${RUNNER_TEMP}/update-images.log"'
+          results: ${{ env.PATCH_FILE }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ env.DIFF_ARTIFACT }}
-          path: ${{ runner.temp }}/update-images.log
+          path: ${{ steps.update.outputs.results-dir }}/${{ env.PATCH_FILE }}
           retention-days: 1
           if-no-files-found: error
 
@@ -77,9 +72,9 @@ jobs:
           name: ${{ env.DIFF_ARTIFACT }}
           path: ${{ runner.temp }}
 
-      # git apply skips the log lines around the diff; an empty diff applies as no change
-      - name: apply diff
-        run: git apply --allow-empty "${RUNNER_TEMP}/update-images.log"
+      # no updates is an empty patch, applied as no change
+      - name: apply patch
+        run: git apply --allow-empty "${RUNNER_TEMP}/${PATCH_FILE}"
 
       # sign-commits commits through the API, so GitHub signs them as the app
       - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
