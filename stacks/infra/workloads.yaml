@@ -10,7 +10,7 @@ defaults:
 workloads:
   controlplane:
     image: debian/debian-controlplane
-    image_version: "20261210-0514"
+    image_version: "20261210-1016"
     network: MgmtNet
     cpu: host
     cores: 2
