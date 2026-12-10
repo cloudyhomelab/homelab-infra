@@ -9,7 +9,7 @@ defaults:
 workloads:
   dns-primary:
     image: debian/debian-dns-primary
-    image_version: "20261210-0521"
+    image_version: "20261210-1354"
     name: ns1
     network: DNSNet
     ip4_address_cidr: 10.88.53.11/28
