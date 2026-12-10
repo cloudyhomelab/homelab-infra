@@ -128,7 +128,7 @@ check-plan-dir plan_dir:
     plan_dir="$(realpath -m "{{ plan_dir }}")"
     [[ "$plan_dir/" != "{{ justfile_directory() }}/"* ]] || { echo "plan_dir must be outside the repository: {{ plan_dir }}" >&2; exit 1; }
 
-# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes; with plan_dir, the changes of every stack also go to <plan_dir>/plan-summary.txt
+# Init and plan every stack in a domain, in apply order, into its tfplan file, or <plan_dir>/<domain>/<stack>/tfplan when plan_dir is set; uncommitted changes are planned too; output=summary lists only the changes; with plan_dir, the changes of every stack also go to <plan_dir>/plan-summary.txt; skips manual stacks
 plan-domain domain output="full" plan_dir="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -144,12 +144,12 @@ plan-domain domain output="full" plan_dir="":
       mkdir -p "{{ plan_dir }}"
       printf '' >"$summary_file"
     fi
-    PLAN_DIR="{{ plan_dir }}" SUMMARY_FILE="$summary_file" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
+    PLAN_DIR="{{ plan_dir }}" SUMMARY_FILE="$summary_file" exec just domain-run "{{ domain }}" "${quiet[@]}" --disable-safeguards=git --no-tags manual -- "{{ justfile_directory() }}/scripts/plan-stack.sh" . "{{ output }}"
 
-# Init and apply every stack's plan file in a domain in order, without a prompt, stopping at the first stale one; plan_dir as for plan-domain; only from committed code in sync with the remote
+# Init and apply every stack's plan file in a domain in order, without a prompt, stopping at the first stale one; plan_dir as for plan-domain; only from committed code in sync with the remote; skips manual stacks
 apply-domain domain plan_dir="":
     just check-plan-dir "{{ plan_dir }}"
-    PLAN_DIR="{{ plan_dir }}" just domain-run {{ domain }} -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
+    PLAN_DIR="{{ plan_dir }}" just domain-run {{ domain }} --no-tags manual -- "{{ justfile_directory() }}/scripts/apply-plan.sh" .
 
 # Copy a domain's S3 key from the storage domain into its secrets file; creates its state passphrase once
 s3-key domain:
