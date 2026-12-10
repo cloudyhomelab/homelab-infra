@@ -23,6 +23,7 @@ jobs:
       id-token: write
     outputs:
       job_id: ${{ steps.plan.outputs.job_id }}
+      changes: ${{ steps.changes.outputs.changes }}
 
     steps:
       - name: plan ${{ inputs.domain }}
@@ -38,9 +39,23 @@ jobs:
           results: ${{ env.PLAN_SUMMARY }}
           step-summary: ${{ env.PLAN_SUMMARY }}
 
+      # plan-summary.jq prints "<stack>: no changes" for an unchanged stack; any other line is a change
+      - name: detect changes
+        id: changes
+        run: |
+          # grep's missing-file exit would read as "no changes"
+          [[ -f "$PLAN_SUMMARY" ]] || { echo "no plan summary: $PLAN_SUMMARY" >&2; exit 1; }
+          if grep -qv ': no changes$' "$PLAN_SUMMARY"; then
+            echo "changes=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "changes=false" >>"$GITHUB_OUTPUT"
+          fi
+
   # The control plane accepts the apply only from this environment, approved by its catalog's approvers
   apply:
     needs: plan
+    # Skipped, so no approval is requested
+    if: needs.plan.outputs.changes == 'true'
     runs-on: self-hosted
     timeout-minutes: 65
     environment: deploy
