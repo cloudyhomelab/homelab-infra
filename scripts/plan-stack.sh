@@ -4,6 +4,7 @@
 #   summary: only the changes, as plan-summary.jq formats them; init and plan output only on failure
 # Usage: [PLAN_DIR=<dir>] scripts/plan-stack.sh <stack-dir> <full|summary> [plan args ...]
 #   The plan goes to <PLAN_DIR>/<domain>/<stack>/tfplan, or <stack-dir>/tfplan when PLAN_DIR is empty
+#   With SUMMARY_FILE set, the summary is also appended to it, whatever the output
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,20 +35,32 @@ plan_file() {
   fi
 }
 
+summarize() {
+  local json
+  json="$(tofu -chdir="$dir" show -json "$1")"
+  jq -r --arg stack "$stack" -f "$REPO_DIR/scripts/plan-summary.jq" <<<"$json"
+}
+
 plan_full() {
   local plan="$1"
   shift
   tofu -chdir="$dir" init
   tofu -chdir="$dir" plan -out="$plan" "$@"
+  if [[ -n "${SUMMARY_FILE:-}" ]]; then
+    summarize "$plan" >>"$SUMMARY_FILE"
+  fi
 }
 
 plan_summary() {
-  local plan="$1" json
+  local plan="$1" summary
   shift
   tofu_quiet init -input=false
   tofu_quiet plan -input=false -out="$plan" "$@"
-  json="$(tofu -chdir="$dir" show -json "$plan")"
-  jq -r --arg stack "$stack" -f "$REPO_DIR/scripts/plan-summary.jq" <<<"$json"
+  summary="$(summarize "$plan")"
+  echo "$summary"
+  if [[ -n "${SUMMARY_FILE:-}" ]]; then
+    echo "$summary" >>"$SUMMARY_FILE"
+  fi
 }
 
 main() {
