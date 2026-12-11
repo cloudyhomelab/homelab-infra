@@ -24,7 +24,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261210-1415"
+    image_version: "20261211-1003"
     network: LabNet
     cores: 2
     memory: 4096
@@ -32,17 +32,17 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261210-1412"
+    image_version: "20261211-0952"
     network: MgmtNet
 
   lab-ctl:
     image: debian/debian-lab-ingress-control
-    image_version: "20261210-1410"
+    image_version: "20261211-0950"
     network: LabNet
 
   iot-ctl:
     image: debian/debian-iot-ingress-control
-    image_version: "20261210-1404"
+    image_version: "20261211-0943"
     network: IoTNet
 
   edge-ctl:
@@ -53,7 +53,7 @@ workloads:
 
   arr-stack:
     image: debian/debian-arr-stack
-    image_version: "20261210-1314"
+    image_version: "20261211-0900"
     network: LabNet
     cores: 2
     memory: 4096
@@ -74,7 +74,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261210-1401"
+    image_version: "20261211-0939"
     network: IoTNet
 
   media:
@@ -86,7 +86,7 @@ workloads:
 
   agent:
     image: debian/debian-agent
-    image_version: "20261210-1354"
+    image_version: "20261211-0930"
     network: LabNet
     cores: 2
     memory: 4096
@@ -94,5 +94,5 @@ workloads:
 
   forge:
     image: debian/debian-forge
-    image_version: "20261210-1314"
+    image_version: "20261211-0930"
     network: LabNet
