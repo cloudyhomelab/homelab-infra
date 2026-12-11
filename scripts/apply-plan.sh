@@ -52,8 +52,12 @@ check_not_stale() {
   tofu_quiet plan -input=false -out="$CHECK_FILE" "$@"
   reviewed="$(planned_changes "$plan")"
   current="$(planned_changes "$CHECK_FILE")"
-  [[ "$reviewed" == "$current" ]] \
-    || die "stale plan in $stack: a fresh plan makes different changes; plan again and review"
+  if [[ "$reviewed" != "$current" ]]; then
+    echo "differs between the reviewed and a fresh plan:" >&2
+    jq -rn --argjson reviewed "$reviewed" --argjson fresh "$current" \
+      -f "$REPO_DIR/scripts/plan-diff.jq" >&2
+    die "stale plan in $stack: a fresh plan makes different changes; plan again and review"
+  fi
 }
 
 main() {
