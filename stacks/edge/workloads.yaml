@@ -28,7 +28,7 @@ workloads:
 
   identity:
     image: debian/debian-identity
-    image_version: "20261211-1127"
+    image_version: "20261211-1255"
     name: identity
     network: LabNet
     ip4_address_cidr: 10.88.16.11/24
