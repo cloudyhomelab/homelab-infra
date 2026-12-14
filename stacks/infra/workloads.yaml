@@ -24,7 +24,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261214-0928"
+    image_version: "20261214-0948"
     network: LabNet
     cores: 2
     memory: 4096
@@ -74,7 +74,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261214-0904"
+    image_version: "20261214-0948"
     network: IoTNet
 
   media:
