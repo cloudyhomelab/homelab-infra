@@ -24,7 +24,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261213-1847"
+    image_version: "20261214-0806"
     network: LabNet
     cores: 2
     memory: 4096
