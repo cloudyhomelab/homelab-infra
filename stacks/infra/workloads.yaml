@@ -74,7 +74,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261214-1126"
+    image_version: "20261214-1222"
     network: IoTNet
 
   media:
