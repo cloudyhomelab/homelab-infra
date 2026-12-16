@@ -53,7 +53,7 @@ globals {
     }
     truenas = {
       source  = "truenas/truenas"
-      version = "1.9.3"
+      version = "1.10.0"
       tags    = ["truenas"]
     }
     porkbun = {
