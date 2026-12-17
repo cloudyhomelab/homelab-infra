@@ -10,7 +10,7 @@ defaults:
 workloads:
   controlplane:
     image: debian/debian-controlplane
-    image_version: "20261216-0126"
+    image_version: "20261216-1906"
     network: MgmtNet
     cpu: host
     cores: 2
@@ -19,12 +19,12 @@ workloads:
 
   runner:
     image: debian/debian-runner
-    image_version: "20261216-0208"
+    image_version: "20261216-1947"
     network: LabNet
 
   observability:
     image: debian/debian-observability
-    image_version: "20261216-0207"
+    image_version: "20261216-1946"
     network: LabNet
     cores: 2
     memory: 4096
@@ -32,28 +32,28 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261216-0154"
+    image_version: "20261216-1933"
     network: MgmtNet
 
   lab-ctl:
     image: debian/debian-lab-ingress-control
-    image_version: "20261216-0154"
+    image_version: "20261216-1933"
     network: LabNet
 
   iot-ctl:
     image: debian/debian-iot-ingress-control
-    image_version: "20261216-0149"
+    image_version: "20261216-1928"
     network: IoTNet
 
   edge-ctl:
     image: debian/debian-edge
-    image_version: "20261216-0137"
+    image_version: "20261216-1917"
     network: MgmtNet
     ip4_address_cidr: 10.88.0.60/24
 
   arr-stack:
     image: debian/debian-arr-stack
-    image_version: "20261216-0119"
+    image_version: "20261216-1859"
     network: LabNet
     cores: 2
     memory: 4096
@@ -61,32 +61,32 @@ workloads:
 
   ns2:
     image: debian/debian-dns-secondary
-    image_version: "20261216-0133"
+    image_version: "20261216-1913"
     network: DNSNet
     ip4_address_cidr: 10.88.53.12/28
     create_dns_record: false
 
   resolver2:
     image: debian/debian-dns-resolver
-    image_version: "20261216-0133"
+    image_version: "20261216-1913"
     network: DNSNet
     ip4_address_cidr: 10.88.53.4/28
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261216-0141"
+    image_version: "20261216-1922"
     network: IoTNet
 
   media:
     image: debian/debian-media
-    image_version: "20261216-0158"
+    image_version: "20261216-1938"
     network: LabNet
     cores: 4
     memory: 4096
 
   agent:
     image: debian/debian-agent
-    image_version: "20261216-0117"
+    image_version: "20261216-1858"
     network: LabNet
     cores: 2
     memory: 4096
@@ -94,5 +94,5 @@ workloads:
 
   forge:
     image: debian/debian-forge
-    image_version: "20261216-0138"
+    image_version: "20261216-1917"
     network: LabNet
