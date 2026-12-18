@@ -41,6 +41,7 @@ locals {
     "image_version",
     "network",
     "create_vm",
+    "own_ingress",
     ], field) }, {
     bridge = data.terraform_remote_state.proxmox_base.outputs.bridges[vm.network]
   }, local.vm_address[key]) }
@@ -90,4 +91,49 @@ module "image" {
   config   = each.value.download
   for_each = module.image_index
   source   = "git::https://github.com/cloudyhomelab/terraform-homelab-modules.git//cloudyhome-proxmox-image?ref=main"
+}
+locals {
+  ingress_map = yamldecode(file("${path.module}/../../../global-data/ingress-map.yaml"))
+  service = { for entry in flatten([for key, vm in local.vm : [for service in module.image_index[key].services : {
+    name       = service
+    vm         = vm.name
+    network    = vm.network
+    dns_record = try(vm.create_dns_record, true)
+    ingress    = vm.own_ingress ? vm.name : try(local.ingress_map[vm.network], "")
+  }]]) : entry.name => entry... }
+  service_ttl = 300
+}
+resource "dns_cname_record" "service_vm" {
+  cname    = "${each.value[0].vm}.${trimsuffix(var.dns_zone, ".")}."
+  for_each = local.service
+  name     = each.key
+  ttl      = local.service_ttl
+  zone     = "${trimsuffix(var.service_zone, ".")}."
+  lifecycle {
+    precondition {
+      condition     = length(each.value) == 1
+      error_message = "Service ${each.key} is listed ${length(each.value)} times, by ${join(", ", each.value[*].vm)}."
+    }
+    precondition {
+      condition     = can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", each.key))
+      error_message = "Service ${each.key} of ${each.value[0].vm} is not a lowercase DNS label."
+    }
+    precondition {
+      condition     = each.value[0].dns_record
+      error_message = "${each.value[0].vm} lists services but has create_dns_record off, so ${each.value[0].vm}.${var.dns_zone} does not exist."
+    }
+  }
+}
+resource "dns_cname_record" "service_tls" {
+  cname    = "${each.value[0].ingress}.${trimsuffix(var.dns_zone, ".")}."
+  for_each = local.service
+  name     = each.key
+  ttl      = local.service_ttl
+  zone     = "${trimsuffix(var.ingress_zone, ".")}."
+  lifecycle {
+    precondition {
+      condition     = each.value[0].ingress != ""
+      error_message = "${each.value[0].vm} lists services, but ${each.value[0].network} has no ingress controller in global-data/ingress-map.yaml and own_ingress is false."
+    }
+  }
 }

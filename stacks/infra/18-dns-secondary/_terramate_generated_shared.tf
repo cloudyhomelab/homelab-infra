@@ -17,6 +17,18 @@ variable "reverse_zone" {
   nullable    = false
   type        = string
 }
+variable "service_zone" {
+  default     = "vm.cloudyhome.net"
+  description = "DNS zone of the <service> CNAMEs to the VM that runs the service."
+  nullable    = false
+  type        = string
+}
+variable "ingress_zone" {
+  default     = "tls.cloudyhome.net"
+  description = "DNS zone of the <service> CNAMEs to the ingress controller in front of the service."
+  nullable    = false
+  type        = string
+}
 locals {
   image_index_url = "http://moria.ip.cloudyhome.net:9000/os-image-staging"
 }

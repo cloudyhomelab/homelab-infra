@@ -14,6 +14,14 @@ assert {
   message   = "the vm tag and a non-empty workloads global go together"
 }
 
+assert {
+  assertion = !tm_contains(terramate.stack.tags, "vm") || (
+    tm_contains(terramate.stack.tags, "dns") &&
+    tm_length(tm_setsubtract(["dns_zone", "service_zone", "ingress_zone"], global.uses)) == 0
+  )
+  message = "a vm stack records its services' CNAMEs: it needs the dns tag and dns_zone, service_zone and ingress_zone in uses"
+}
+
 generate_hcl "_terramate_generated_vm.tf" {
   condition = tm_contains(terramate.stack.tags, "vm")
 
@@ -84,7 +92,7 @@ generate_hcl "_terramate_generated_vm.tf" {
       vm_config = {
         for key, vm in local.vm : key => merge(
           local.vm_defaults,
-          { for field, value in vm : field => value if !contains(["image", "image_version", "network", "create_vm"], field) },
+          { for field, value in vm : field => value if !contains(["image", "image_version", "network", "create_vm", "own_ingress"], field) },
           { bridge = data.terraform_remote_state.proxmox_base.outputs.bridges[vm.network] },
           local.vm_address[key],
         )
@@ -140,6 +148,70 @@ generate_hcl "_terramate_generated_vm.tf" {
       for_each = module.image_index
 
       config = each.value.download
+    }
+
+    locals {
+      ingress_map = yamldecode(file("${path.module}/../../../global-data/ingress-map.yaml"))
+
+      # Matches the TTL the VM module gives its own records
+      service_ttl = 300
+
+      # Grouped so a name listed twice fails a precondition instead of the map
+      service = {
+        for entry in flatten([
+          for key, vm in local.vm : [
+            for service in module.image_index[key].services : {
+              name       = service
+              vm         = vm.name
+              network    = vm.network
+              dns_record = try(vm.create_dns_record, true)
+              ingress    = vm.own_ingress ? vm.name : try(local.ingress_map[vm.network], "")
+            }
+          ]
+        ]) : entry.name => entry...
+      }
+    }
+
+    resource "dns_cname_record" "service_vm" {
+      for_each = local.service
+
+      zone  = "${trimsuffix(var.service_zone, ".")}."
+      name  = each.key
+      cname = "${each.value[0].vm}.${trimsuffix(var.dns_zone, ".")}."
+      ttl   = local.service_ttl
+
+      lifecycle {
+        precondition {
+          condition     = length(each.value) == 1
+          error_message = "Service ${each.key} is listed ${length(each.value)} times, by ${join(", ", each.value[*].vm)}."
+        }
+
+        precondition {
+          condition     = can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", each.key))
+          error_message = "Service ${each.key} of ${each.value[0].vm} is not a lowercase DNS label."
+        }
+
+        precondition {
+          condition     = each.value[0].dns_record
+          error_message = "${each.value[0].vm} lists services but has create_dns_record off, so ${each.value[0].vm}.${var.dns_zone} does not exist."
+        }
+      }
+    }
+
+    resource "dns_cname_record" "service_tls" {
+      for_each = local.service
+
+      zone  = "${trimsuffix(var.ingress_zone, ".")}."
+      name  = each.key
+      cname = "${each.value[0].ingress}.${trimsuffix(var.dns_zone, ".")}."
+      ttl   = local.service_ttl
+
+      lifecycle {
+        precondition {
+          condition     = each.value[0].ingress != ""
+          error_message = "${each.value[0].vm} lists services, but ${each.value[0].network} has no ingress controller in global-data/ingress-map.yaml and own_ingress is false."
+        }
+      }
     }
   }
 }

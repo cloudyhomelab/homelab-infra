@@ -4,6 +4,13 @@ locals {
 
   addresses = data.terraform_remote_state.vm_addresses.outputs.addresses
 
+  # The VM stacks each see only their own VMs' services; a name taken twice in the domain shows up here
+  service_vms = {
+    for entry in flatten([
+      for key, workload in local.workload : [for service in module.image_index[key].services : { service = service, vm = key }] if workload.create_vm
+    ]) : entry.service => entry.vm...
+  }
+
   dhcp_with_storage = sort([for key, workload in local.workload : key if workload.create_vm && workload.dhcp && length(module.image_index[key].storage) > 0])
 }
 
@@ -41,5 +48,15 @@ output "shares" {
   precondition {
     condition     = length(local.dhcp_with_storage) == 0
     error_message = "VMs ${join(", ", local.dhcp_with_storage)} use DHCP but their images need storage; shares allow hosts by static address only."
+  }
+}
+
+output "services" {
+  description = "Service name => workload whose VM runs it."
+  value       = { for service, vms in local.service_vms : service => one(vms) }
+
+  precondition {
+    condition     = alltrue([for vms in values(local.service_vms) : length(vms) == 1])
+    error_message = "Services listed by more than one VM: ${join("; ", [for service, vms in local.service_vms : "${service} (${join(", ", vms)})" if length(vms) > 1])}."
   }
 }

@@ -1,5 +1,5 @@
 locals {
-  forward_zones = toset([trimsuffix(var.dns_zone, "."), trimsuffix(var.reverse_zone, ".")])
+  forward_zones = toset([for zone in [var.dns_zone, var.reverse_zone, var.service_zone, var.ingress_zone] : trimsuffix(zone, ".")])
 }
 
 module "vm" {
