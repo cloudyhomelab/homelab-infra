@@ -34,17 +34,17 @@ workloads:
 
   mgmt-ctl:
     image: debian/debian-management-ingress-control
-    image_version: "20261218-1339"
+    image_version: "20261218-1529"
     network: MgmtNet
 
   lab-ctl:
     image: debian/debian-lab-ingress-control
-    image_version: "20261218-1338"
+    image_version: "20261218-1522"
     network: LabNet
 
   iot-ctl:
     image: debian/debian-iot-ingress-control
-    image_version: "20261218-1335"
+    image_version: "20261218-1522"
     network: IoTNet
 
   edge-ctl:
