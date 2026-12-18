@@ -6,10 +6,11 @@ stack {
   after       = ["/stacks/edge", "/stacks/network"]
   watch = [
     "/stacks/infra/workloads.yaml",
+    "/global-data/ingress-map.yaml",
   ]
 }
 
 globals {
-  uses      = ["timezone", "dns_zone", "reverse_zone", "image_index_url", "image_pin"]
+  uses      = ["timezone", "dns_zone", "reverse_zone", "service_zone", "ingress_zone", "image_index_url", "image_pin"]
   workloads = ["controlplane", "runner"]
 }

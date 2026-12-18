@@ -6,6 +6,7 @@ defaults:
   node: pve-infra-1
   dhcp: false
   create_vm: true
+  own_ingress: false
 
 workloads:
   controlplane:
@@ -26,6 +27,7 @@ workloads:
     image: debian/debian-observability
     image_version: "20261216-1946"
     network: LabNet
+    own_ingress: true
     cores: 2
     memory: 4096
     disk_size: 50

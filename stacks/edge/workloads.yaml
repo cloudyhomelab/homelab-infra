@@ -5,6 +5,7 @@ defaults:
   node: pve-lab-1
   dhcp: false
   create_vm: true
+  own_ingress: false
 
 workloads:
   dns-primary:

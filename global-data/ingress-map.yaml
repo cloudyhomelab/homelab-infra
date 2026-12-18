@@ -1,0 +1,5 @@
+---
+# VLAN => its ingress controller workload hostname
+MgmtNet: mgmt-ctl
+LabNet: lab-ctl
+IoTNet: iot-ctl

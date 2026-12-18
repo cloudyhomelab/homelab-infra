@@ -10,6 +10,8 @@ globals {
   pve_search_domain     = "ip.cloudyhome.net"
   dns_zone              = "ip.cloudyhome.net"
   reverse_zone          = "88.10.in-addr.arpa."
+  service_zone          = "vm.cloudyhome.net"
+  ingress_zone          = "tls.cloudyhome.net"
   truenas_app_data_root = "zpool0/cloudyhome_app_data"
   s3_host               = "moria.ip.cloudyhome.net:9000"
   s3_ssl                = false
@@ -40,6 +42,8 @@ globals {
     "porkbun_secret_api_key",
     "dns_zone",
     "reverse_zone",
+    "service_zone",
+    "ingress_zone",
     "truenas_app_data_root",
     "s3_url",
     "image_index_url",
@@ -159,6 +163,28 @@ generate_hcl "_terramate_generated_shared.tf" {
         type        = string
         nullable    = false
         default     = global.reverse_zone
+      }
+    }
+
+    tm_dynamic "variable" {
+      labels    = ["service_zone"]
+      condition = tm_contains(global.uses, "service_zone")
+      content {
+        description = "DNS zone of the <service> CNAMEs to the VM that runs the service."
+        type        = string
+        nullable    = false
+        default     = global.service_zone
+      }
+    }
+
+    tm_dynamic "variable" {
+      labels    = ["ingress_zone"]
+      condition = tm_contains(global.uses, "ingress_zone")
+      content {
+        description = "DNS zone of the <service> CNAMEs to the ingress controller in front of the service."
+        type        = string
+        nullable    = false
+        default     = global.ingress_zone
       }
     }
 
