@@ -9,7 +9,7 @@ terraform {
     }
     truenas = {
       source  = "truenas/truenas"
-      version = "1.10.0"
+      version = "1.11.0"
     }
   }
   backend "s3" {
