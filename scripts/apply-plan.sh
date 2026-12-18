@@ -6,6 +6,8 @@
 # Plan files differ byte-wise on every run (timestamps, encryption nonces), so the two plans are
 # compared on their planned resource and output changes from `tofu show -json`. No-op entries are
 # left out: they carry values that drift between plans on their own, such as a node's clock.
+# A replaced VM's guest-reported ipv4_addresses are left out too: a floating VIP moves them, and
+# the old VM's addresses cannot change what is applied.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,8 +43,17 @@ plan_file() {
 planned_changes() {
   local json
   json="$(tofu -chdir="$dir" show -json "$1")"
-  jq -S '{
-    resource_changes: [.resource_changes[]? | select(.change.actions != ["no-op"])],
+  jq -S '
+  def without_vm_addresses:
+    if .type == "proxmox_virtual_environment_vm"
+       and (.change.actions | sort) == ["create", "delete"] then
+      .change |= (
+        (if (.before | type) == "object" then del(.before.ipv4_addresses) else . end)
+        | if (.before_sensitive | type) == "object" then del(.before_sensitive.ipv4_addresses) else . end)
+    else . end;
+  {
+    resource_changes: [.resource_changes[]? | select(.change.actions != ["no-op"])
+                       | without_vm_addresses],
     output_changes: (.output_changes // {} | with_entries(select(.value.actions != ["no-op"])))
   }' <<<"$json"
 }
