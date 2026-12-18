@@ -39,3 +39,9 @@ repos:
         language: system
         files: (\.tm\.hcl|/_terramate_generated_[^/]+)$
         pass_filenames: false
+      - id: just-validate
+        name: just validate
+        entry: just validate
+        language: system
+        always_run: true
+        pass_filenames: false

@@ -17,3 +17,4 @@ secrets/*
 
 docs/
 learn/
+scripts/.venv/

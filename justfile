@@ -191,6 +191,10 @@ fmt:
 lint:
     pre-commit run --all-files
 
+# Check the data files against each other
+validate:
+    @uv run --locked --quiet --project scripts scripts/check-ingress-map.py
+
 # Pin workloads to their newest image, or all
 update-images *workloads:
     scripts/update-image-pins.sh {{ workloads }}
