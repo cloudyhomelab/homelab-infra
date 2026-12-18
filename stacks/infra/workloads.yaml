@@ -55,7 +55,7 @@ workloads:
 
   arr-stack:
     image: debian/debian-arr-stack
-    image_version: "20261218-1303"
+    image_version: "20261218-1744"
     network: LabNet
     cores: 2
     memory: 4096
@@ -76,7 +76,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261218-1327"
+    image_version: "20261218-1753"
     network: IoTNet
 
   media:
@@ -96,5 +96,5 @@ workloads:
 
   forge:
     image: debian/debian-forge
-    image_version: "20261218-1323"
+    image_version: "20261218-1744"
     network: LabNet
