@@ -1,8 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["pyyaml==6.0.4"]
-# ///
+#!/usr/bin/env python3
 """Check that every VLAN in global-data/ingress-map.yaml is a VLAN of global-data/ipam.yaml."""
 
 import sys
