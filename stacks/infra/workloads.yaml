@@ -79,14 +79,14 @@ workloads:
 
   media:
     image: debian/debian-media
-    image_version: "20261217-2331"
+    image_version: "20261218-0920"
     network: LabNet
     cores: 4
     memory: 4096
 
   agent:
     image: debian/debian-agent
-    image_version: "20261217-2313"
+    image_version: "20261218-0911"
     network: LabNet
     cores: 2
     memory: 4096
