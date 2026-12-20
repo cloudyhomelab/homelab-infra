@@ -76,7 +76,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261219-2213"
+    image_version: "20261220-2230"
     network: IoTNet
 
   media:
@@ -88,7 +88,7 @@ workloads:
 
   agent:
     image: debian/debian-agent
-    image_version: "20261219-2041"
+    image_version: "20261220-2220"
     network: LabNet
     cores: 2
     memory: 4096
