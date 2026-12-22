@@ -25,7 +25,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261221-1719"
+    image_version: "20261222-1839"
     network: LabNet
     own_ingress: true
     cores: 2
@@ -49,7 +49,7 @@ workloads:
 
   edge-ctl:
     image: debian/debian-edge
-    image_version: "20261221-1649"
+    image_version: "20261222-1825"
     network: MgmtNet
     ip4_address_cidr: 10.88.0.60/24
 
@@ -81,7 +81,7 @@ workloads:
 
   media:
     image: debian/debian-media
-    image_version: "20261221-1710"
+    image_version: "20261222-1831"
     network: LabNet
     cores: 4
     memory: 4096
