@@ -38,7 +38,7 @@ workloads:
 
   netbox:
     image: debian/debian-netbox
-    image_version: "20261221-1715"
+    image_version: "20261222-1831"
     network: LabNet
     ip4_address_cidr: 10.88.16.10/24
     gateway: 10.88.16.1
