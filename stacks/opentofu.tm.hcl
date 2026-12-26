@@ -48,7 +48,7 @@ globals {
     }
     minio = {
       source  = "aminueza/minio"
-      version = "3.49.0"
+      version = "3.49.1"
       tags    = ["minio"]
     }
     truenas = {
