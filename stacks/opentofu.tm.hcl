@@ -23,7 +23,7 @@ globals {
     }
     keycloak = {
       source  = "keycloak/keycloak"
-      version = "5.11.0"
+      version = "5.12.0"
       tags    = ["keycloak"]
     }
     dns = {
