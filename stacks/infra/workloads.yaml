@@ -49,7 +49,7 @@ workloads:
 
   edge-ctl:
     image: debian/debian-edge
-    image_version: "20261229-1254"
+    image_version: "20261229-1357"
     network: MgmtNet
     ip4_address_cidr: 10.88.0.60/24
 
@@ -76,7 +76,7 @@ workloads:
 
   homeassistant:
     image: debian/debian-homeassistant
-    image_version: "20261229-1255"
+    image_version: "20261229-1413"
     network: IoTNet
 
   media:
@@ -88,7 +88,7 @@ workloads:
 
   agent:
     image: debian/debian-agent
-    image_version: "20261229-1254"
+    image_version: "20261229-1357"
     network: LabNet
     cores: 2
     memory: 4096
