@@ -25,7 +25,7 @@ workloads:
 
   observability:
     image: debian/debian-observability
-    image_version: "20261230-2328"
+    image_version: "20261231-1104"
     network: LabNet
     own_ingress: true
     cores: 2
