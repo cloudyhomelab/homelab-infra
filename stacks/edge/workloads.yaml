@@ -10,7 +10,7 @@ defaults:
 workloads:
   dns-primary:
     image: debian/debian-dns-primary
-    image_version: "20261230-2251"
+    image_version: "20261231-1425"
     name: ns1
     network: DNSNet
     ip4_address_cidr: 10.88.53.11/28
@@ -20,7 +20,7 @@ workloads:
 
   resolver1:
     image: debian/debian-dns-resolver
-    image_version: "20261230-2256"
+    image_version: "20261231-1430"
     network: DNSNet
     ip4_address_cidr: 10.88.53.3/28
     gateway: 10.88.53.1
@@ -29,7 +29,7 @@ workloads:
 
   identity:
     image: debian/debian-identity
-    image_version: "20261230-2306"
+    image_version: "20261231-1441"
     name: identity
     network: LabNet
     ip4_address_cidr: 10.88.16.11/24
@@ -38,7 +38,7 @@ workloads:
 
   netbox:
     image: debian/debian-netbox
-    image_version: "20261230-2321"
+    image_version: "20261231-1455"
     network: LabNet
     ip4_address_cidr: 10.88.16.10/24
     gateway: 10.88.16.1
